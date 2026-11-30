@@ -427,9 +427,13 @@ function App() {
     </header>
     <main className="shell">
       {!galaxy ? <section className="galaxy-picker" key="picker" aria-labelledby="galaxy-title">
-        <p className="eyebrow">ПОРТФОЛИО РАЗРАБОТЧИКА</p>
-        <h1 id="galaxy-title">Ялаев Искандер</h1>
-        <p className="lead">Моя страница</p><a className="link-button order-link" href={orderLink}>Заказать проект <span aria-hidden="true">↗</span></a>
+        <div className="poster-hero">
+          <img className="poster-horizon" src="./assets/black-hole.png" alt=""/>
+          <p className="eyebrow">Портфолио разработчика</p>
+          <h1 id="galaxy-title"><span>Ялаев</span> <span>Искандер</span></h1>
+          <a className="link-button order-link" href={orderLink}>Заказать проект <span aria-hidden="true">↗</span></a>
+        </div>
+        <h2 className="atlas-title">Галактики</h2>
         <div className="galaxy-grid">
           {galaxies.map(item => <button className="galaxy-card" data-galaxy={item.id} key={item.id}
             onClick={() => { setGalaxy(item); window.scrollTo(0,0); }}>
@@ -473,6 +477,7 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
+
 
 
 
