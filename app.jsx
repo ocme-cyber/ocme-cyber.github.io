@@ -372,51 +372,15 @@ function GalaxyArt({kind}) {
   return <canvas className="galaxy-art" ref={ref} width="480" height="480" aria-hidden="true"/>;
 }
 
-function GalaxyShowcase({onOpen}) {
-  const [position, setPosition] = useState(0);
-  const count = galaxies.length;
-  const touchStart = useRef(null);
-  const swiped = useRef(false);
-  function turn(step) {
-    setPosition(current => (current + step + count) % count);
-  }
-  function handleKeys(event) {
-    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    turn(event.key === 'ArrowRight' ? 1 : -1);
-  }
-  return <section className="showcase" aria-labelledby="showcase-title" onKeyDown={handleKeys}>
-    <div className="showcase-bar">
-      <h2 id="showcase-title" className="atlas-title">Галактики</h2>
-      <div className="showcase-controls">
-        <button type="button" aria-label="Предыдущая галактика" onClick={() => turn(-1)}>←</button>
-        <button type="button" aria-label="Следующая галактика" onClick={() => turn(1)}>→</button>
-      </div>
+function GalaxyGallery({onOpen}) {
+  return <section className="galaxy-gallery" aria-labelledby="galaxies-title">
+    <h2 id="galaxies-title" className="atlas-title">Галактики</h2>
+    <div className="galaxy-grid">
+      {galaxies.map(item => <button type="button" key={item.id} className="galaxy-card"
+        data-galaxy={item.id} onClick={() => onOpen(item)}>
+        <GalaxyArt kind={item.id}/><strong>{item.name}</strong>
+      </button>)}
     </div>
-    <div className="showcase-stage"
-      onTouchStart={e => { touchStart.current = e.touches[0].clientX; swiped.current = false; }}
-      onTouchCancel={() => { touchStart.current = null; }}
-      onTouchEnd={e => {
-        if (touchStart.current === null) return;
-        const delta = e.changedTouches[0].clientX - touchStart.current;
-        touchStart.current = null;
-        if (Math.abs(delta) > 44) { swiped.current = true; turn(delta < 0 ? 1 : -1); }
-      }}>
-      {galaxies.map((item,index) => {
-        const offset = (index - position + count) % count;
-        const slot = offset === 0 ? 'center' : offset === 1 ? 'right' : 'left';
-        return <button type="button" key={item.id} className="galaxy-card" data-galaxy={item.id}
-          data-slot={slot} aria-label={slot === 'center' ? 'Открыть ' + item.name : 'Выбрать ' + item.name}
-          onClick={event => {
-            if (swiped.current && event.detail > 0) { swiped.current = false; return; }
-            if (slot === 'center') onOpen(item);
-            else setPosition(index);
-          }}>
-          <GalaxyArt kind={item.id}/><strong>{item.name}</strong><span aria-hidden="true">{slot === 'center' ? '↗' : ''}</span>
-        </button>;
-      })}
-    </div>
-    <span className="showcase-status" role="status">{galaxies[position].name}</span>
   </section>;
 }
 
@@ -555,7 +519,7 @@ function RotatingMotto() {
         )}
       </span>)}
     </span>
-    <span className="showcase-status">{verbs.join(', ')}.</span>
+    <span className="motto-description">{verbs.join(', ')}.</span>
   </p>;
 }
 
@@ -587,13 +551,12 @@ function App() {
     <main className="shell">
       {!galaxy ? <section className="galaxy-picker" key="picker" aria-labelledby="galaxy-title">
         <div className="poster-hero">
-
-          <p className="eyebrow">Портфолио разработчика</p>
-          <h1 id="galaxy-title"><span>Ялаев</span> <span>Искандер</span></h1>
-          <RotatingMotto/>
-          <a className="link-button order-link" href={orderLink}>Заказать проект <span aria-hidden="true">↗</span></a>
+            <p className="eyebrow">Портфолио разработчика</p>
+            <h1 id="galaxy-title"><span>Ялаев</span> <span>Искандер</span></h1>
+            <RotatingMotto/>
+            <a className="link-button order-link" href={orderLink}>Заказать проект <span aria-hidden="true">↗</span></a>
         </div>
-        <GalaxyShowcase onOpen={item => { setGalaxy(item); window.scrollTo(0,0); }}/>
+        <GalaxyGallery onOpen={item => { setGalaxy(item); window.scrollTo(0,0); }}/>
         <section className="about" aria-labelledby="about-title">
           <h2 id="about-title">О себе</h2>
           <p>Я Искандер Ялаев, студент направления «Информационные системы и технологии». Разрабатываю веб-приложения на JavaScript и TypeScript, а сейчас работаю над системой бронирования на Java.</p>
@@ -631,55 +594,3 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
