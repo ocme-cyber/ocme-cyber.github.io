@@ -71,44 +71,48 @@ function Surface({index, kind, portrait = false}) {
       const bottom = seed(ix, iy+1) * (1-a) + seed(ix+1, iy+1) * a;
       return top * (1-b) + bottom * b;
     }
-    const palette = {js:[1,1,1],java:[1.10,.98,.78],cyber:[.78,.96,1.12]}[kind];
+    const palettes = {
+      js: [[1.20,1.20,1.20]],
+      java: [[1.11,.88,.65],[1.13,.98,.78],[1.11,.76,.56]],
+      cyber: [[.65,.89,1.14],[.68,1.07,1.08],[.89,.95,1.14]],
+    };
+    const palette = palettes[kind][index % palettes[kind].length];
+    const rimTint = kind === 'js' ? [82,82,82] : [51,76,107];
+    const terrain = (index + (kind === 'cyber' ? 1 : 0)) % 3;
     const craters = [[.29,.28,.13],[.72,.62,.16],[.35,.76,.075]];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const nx = 2 * (x + .5) / size - 1;
         const ny = 2 * (y + .5) / size - 1;
         const distance = nx * nx + ny * ny;
-        if (portrait && distance >= 1) continue;
-        const nz = portrait ? Math.sqrt(1 - distance) : 1;
-        const u = portrait ? .5 + Math.atan2(nx, nz) / Math.PI : x / size;
-        const v = portrait ? .5 + Math.asin(ny) / Math.PI : y / size;
+        if (distance >= 1) continue;
+        const nz = Math.sqrt(1 - distance);
+        const u = .5 + Math.atan2(nx, nz) / Math.PI;
+        const v = .5 + Math.asin(ny) / Math.PI;
         const relief = noise(u*6,v*6)*.55 + noise(u*17,v*17)*.27 + noise(u*49,v*49)*.18;
         let tone = 164 + relief * 101 + (seed(x,y)-.5)*20;
-        if (index === 0) {
+        if (terrain === 0) {
           for (const [cx,cy,radius] of craters) {
             const d = Math.hypot(u-cx,v-cy)/radius;
             tone += 35*Math.exp(-((d-1)**2)*95) - 53*Math.exp(-(d**4)*3);
           }
-        } else if (index === 1) {
-          tone += 27 * Math.sin(v*43 + u*17 + relief*5);
-        } else if (index === 2) {
-          tone -= 56 * Math.exp(-((relief-.51)**2)*1300);
+        } else if (terrain === 1) {
+          const jet = v * 58 + relief * 2 + u * 3;
+          const vortex = Math.exp(-(((u-.60)/.078)**2 + ((v-.58)/.031)**2));
+          tone += Math.sin(jet) * 33 + Math.sin(jet * 2.3) * 10 - vortex * 53;
         } else {
-          tone -= 64 * Math.max(0, Math.min(1, (relief-.48)*10));
+          const terrainLine = .48 + .042 * Math.sin(u * 31 + index);
+          tone -= relief < terrainLine ? 58 : 8;
+          tone += Math.max(0, noise(u * 14 + relief * 3, v * 24) - .54) * 110;
         }
+        const light = Math.max(0, -.67 * nx - .42 * ny + .61 * nz);
+        const rim = (1 - nz) ** 4 * Math.max(0, -.68 * nx - .5 * ny);
+        const shade = .14 + light ** .85 * .94;
         const offset = (y * size + x) * 4;
-        if (portrait) {
-          const cloud = noise(u * 13 + relief * 3, v * 23) * .72 + noise(u * 48, v * 62) * .28;
-          const detail = noise(u * 87, v * 99) * 34 + noise(u * 197, v * 213) * 13;
-          const sunlight = Math.max(0, -.67 * nx - .44 * ny + .56 * nz);
-          const atmosphere = (1 - nz) ** 5 * Math.max(0, -.73 * nx - .53 * ny);
-          const ground = [.74,.92,1.08,.84,1.12,.96][index % 6];
-          const base = (tone * .72 + detail + Math.max(0, cloud - .53) * 175) * ground;
-          const shade = .085 + sunlight * .99;
-          image.data.set([base * palette[0] * shade + atmosphere * 82, base * palette[1] * shade + atmosphere * 119, base * palette[2] * shade + atmosphere * 176, 255 * Math.min(1, (1-distance)*size/3)], offset);
-        } else {
-          image.data.set([...palette.map(channel => tone * channel),255],offset);
-        }
+        image.data[offset] = tone * palette[0] * shade + rim * rimTint[0];
+        image.data[offset+1] = tone * palette[1] * shade + rim * rimTint[1];
+        image.data[offset+2] = tone * palette[2] * shade + rim * rimTint[2];
+        image.data[offset+3] = 255 * Math.min(1, (1 - distance) * size / 3);
       }
     }
     context.putImageData(image,0,0);
@@ -127,18 +131,69 @@ const orbitShapes = {
 
 const centralObjects = {js:'Чёрная дыра', java:'Жёлтая звезда', cyber:'Нейтронная звезда'};
 
+function SolarSurface() {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const context = canvas.current.getContext('2d');
+    const size = canvas.current.width;
+    const image = context.createImageData(size, size);
+    const cells = 32;
+    const random = (seed) => {
+      const value = Math.sin(seed * 127.1) * 43758.5453;
+      return value - Math.floor(value);
+    };
+    const granules = Array.from({length:(cells + 2) ** 2}, (_, i) =>
+      [random(i * 3 + 1), random(i * 3 + 2), random(i * 3 + 3)]
+    );
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = (x + .5) / size;
+        const v = (y + .5) / size;
+        const radius = Math.hypot(u * 2 - 1, v * 2 - 1);
+        if (radius >= 1) continue;
+        const px = u * cells, py = v * cells;
+        const ix = Math.floor(px), iy = Math.floor(py);
+        let nearest = Infinity, second = Infinity, temperature = .5;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const cellX = ix + dx, cellY = iy + dy;
+            const [jx, jy, heat] = granules[(cellY + 1) * (cells + 2) + cellX + 1];
+            const distance = (px - cellX - jx) ** 2 + (py - cellY - jy) ** 2;
+            if (distance < nearest) {
+              second = nearest;
+              nearest = distance;
+              temperature = heat;
+            } else if (distance < second) {
+              second = distance;
+            }
+          }
+        }
+        const grain = Math.min(1, (second - nearest) * 3) * .16 + temperature * .12;
+        const limb = Math.sqrt(1 - radius * radius);
+        const spot = Math.exp(-(((u-.66)/.025)**2+((v-.58)/.016)**2));
+        const heat = .48 + limb * .27 + grain - spot * .37;
+        const offset = (y * size + x) * 4;
+        image.data.set([108 + heat * 166, 41 + heat * 190, 9 + heat ** 2 * 157,
+          255 * Math.min(1, (1 - radius) * size)], offset);
+      }
+    }
+    context.putImageData(image, 0, 0);
+  }, []);
+  return <canvas ref={canvas} className="solar-surface" width="160" height="160"/>;
+}
+
 function CentralObject({kind}) {
   if (kind === 'js') {
     return <span className="central-object black-hole-visual" data-object="js" aria-hidden="true">
       <span className="black-hole-plane"><span className="black-hole-flow"/><span className="black-hole-flow outer"/></span>
-      <span className="black-hole-shadow"/>
+      <span className="black-hole-lens"/><span className="black-hole-shadow"/>
       <span className="black-hole-plane foreground"><span className="black-hole-flow"/><span className="black-hole-flow outer"/></span>
     </span>;
   }
   return <span className="central-object" data-object={kind} aria-hidden="true">
     <span className="stellar-halo"/>
     <span className="stellar-motion"/>
-    <span className="stellar-core"/>
+    <span className="stellar-core">{kind === 'java' && <SolarSurface/>}</span>
   </span>;
 }
 function OrbitMap({onSelect, onSkills, projects, kind}) {
@@ -214,7 +269,7 @@ function ProjectDialog({index, project, galaxy, onClose}) {
     dialog.showModal();
     return () => { if (dialog.open) dialog.close(); };
   }, []);
-  return <dialog ref={ref} onClose={onClose} aria-labelledby="project-title" className="detail-dialog" data-galaxy={galaxy.id}>
+  return <dialog ref={ref} onClose={onClose} aria-labelledby="project-title" className="detail-dialog project-dialog" data-galaxy={galaxy.id}>
     <form method="dialog"><button className="close" autoFocus aria-label="Закрыть">×</button></form>
     <div className="dossier"><section className="dossier-copy"><p className="eyebrow">{galaxy.name} / {number(index)}</p><h3>О проекте</h3>
     <h2 id="project-title">{project.name}</h2>
@@ -266,14 +321,8 @@ function GalaxyArt({kind}) {
     core.addColorStop(.12,`rgba(${tint},.85)`);
     core.addColorStop(.46,`rgba(${tint},.12)`);
     core.addColorStop(1,`rgba(${tint},0)`);
-    ctx.save();
-    ctx.translate(240,240);
-    ctx.scale(1, kind === 'java' ? .69 : .78);
-    ctx.translate(-240,-240);
-    ctx.fillStyle = core;
-    ctx.fillRect(0,0,480,480);
-    ctx.restore();
-    for (let i=1; i<=3400; i++) {
+    const stars = [];
+    for (let i=1; i<=1650; i++) {
       const a = random(i*4), b = random(i*4+1), c = random(i*4+2);
       let x, y;
       if (kind === 'js') {
@@ -291,13 +340,84 @@ function GalaxyArt({kind}) {
         const angle = c * Math.PI * 2;
         x = r * Math.cos(angle); y = r * Math.sin(angle) * .85;
       }
-      ctx.fillStyle = `rgba(${i%13===0 ? '255,255,255' : tint},${kind === 'cyber' ? .27 + random(i*4+3)**2*.68 : .15+c*c*.68})`;
-      ctx.beginPath();
-      ctx.arc(240+x,240+y,i%43===0 ? 1.6 : .42+c*.42,0,Math.PI*2);
-      ctx.fill();
+      stars.push({x, y, z:(random(i*4+3)-.5)*32, size:i%43===0 ? 2.3 : .85+c*.7, alpha:.26+random(i*4+3)*.68});
     }
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame;
+    function draw(time) {
+      const angle = preference.matches ? .2 : time / 16000;
+      const pitch = (kind === 'java' ? .28 : .66) + .15 * Math.sin(angle * .7);
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      ctx.clearRect(0,0,480,480);
+      ctx.fillStyle = core;
+      ctx.fillRect(0,0,480,480);
+      ctx.fillStyle = 'rgb(' + tint + ')';
+      for (const star of stars) {
+        const u = star.x*ca - star.y*sa;
+        const v = star.x*sa + star.y*ca;
+        const depth = v*sp + star.z*cp;
+        const scale = 650/(650-depth);
+        ctx.globalAlpha = star.alpha;
+        ctx.fillRect(240+u*scale,240+(v*cp-star.z*sp)*scale,star.size*scale,star.size*scale);
+      }
+      ctx.globalAlpha = 1;
+      if (!preference.matches) frame = requestAnimationFrame(draw);
+    }
+    function restart() { cancelAnimationFrame(frame); draw(performance.now()); }
+    preference.addEventListener('change',restart);
+    restart();
+    return () => { cancelAnimationFrame(frame); preference.removeEventListener('change',restart); };
   }, [kind]);
   return <canvas className="galaxy-art" ref={ref} width="480" height="480" aria-hidden="true"/>;
+}
+
+function GalaxyShowcase({onOpen}) {
+  const [position, setPosition] = useState(0);
+  const count = galaxies.length;
+  const touchStart = useRef(null);
+  const swiped = useRef(false);
+  function turn(step) {
+    setPosition(current => (current + step + count) % count);
+  }
+  function handleKeys(event) {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    turn(event.key === 'ArrowRight' ? 1 : -1);
+  }
+  return <section className="showcase" aria-labelledby="showcase-title" onKeyDown={handleKeys}>
+    <div className="showcase-bar">
+      <h2 id="showcase-title" className="atlas-title">Галактики</h2>
+      <div className="showcase-controls">
+        <button type="button" aria-label="Предыдущая галактика" onClick={() => turn(-1)}>←</button>
+        <button type="button" aria-label="Следующая галактика" onClick={() => turn(1)}>→</button>
+      </div>
+    </div>
+    <div className="showcase-stage"
+      onTouchStart={e => { touchStart.current = e.touches[0].clientX; swiped.current = false; }}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onTouchEnd={e => {
+        if (touchStart.current === null) return;
+        const delta = e.changedTouches[0].clientX - touchStart.current;
+        touchStart.current = null;
+        if (Math.abs(delta) > 44) { swiped.current = true; turn(delta < 0 ? 1 : -1); }
+      }}>
+      {galaxies.map((item,index) => {
+        const offset = (index - position + count) % count;
+        const slot = offset === 0 ? 'center' : offset === 1 ? 'right' : 'left';
+        return <button type="button" key={item.id} className="galaxy-card" data-galaxy={item.id}
+          data-slot={slot} aria-label={slot === 'center' ? 'Открыть ' + item.name : 'Выбрать ' + item.name}
+          onClick={event => {
+            if (swiped.current && event.detail > 0) { swiped.current = false; return; }
+            if (slot === 'center') onOpen(item);
+            else setPosition(index);
+          }}>
+          <GalaxyArt kind={item.id}/><strong>{item.name}</strong><span aria-hidden="true">{slot === 'center' ? '↗' : ''}</span>
+        </button>;
+      })}
+    </div>
+    <span className="showcase-status" role="status">{galaxies[position].name}</span>
+  </section>;
 }
 
 function Flybys({kind}) {
@@ -308,7 +428,14 @@ function Flybys({kind}) {
     function launch() {
       sequence += 1;
       const duration = 6500 + Math.random() * 1900;
-      setObject({sequence, duration, height: 18 + Math.random() * 63});
+      const downward = sequence % 2 === 0;
+      const upper = 9 + Math.random() * 30;
+      const lower = 61 + Math.random() * 30;
+      const height = downward ? upper : lower;
+      const endHeight = downward ? lower : upper;
+      const rise = endHeight - height;
+      const angle = Math.atan2(rise * window.innerHeight / 100, window.innerWidth + 176);
+      setObject({sequence, duration, height, rise, angle});
       timer = setTimeout(() => {
         setObject(null);
         timer = setTimeout(launch, 7000 + Math.random() * 11000);
@@ -321,7 +448,12 @@ function Flybys({kind}) {
   const color = ({js:'white',java:'gold',cyber:'blue'})[kind] ?? ['white','gold','blue'][(object.sequence - 1) % 3];
   return <div className="flyby-layer">
     <a className="flyby" key={object.sequence} data-comet={color}
-      style={{'--flyby-top':`${object.height}vh`, '--flyby-duration':`${object.duration}ms`}}
+      style={{
+        '--flyby-top': `${object.height}vh`,
+        '--flyby-rise': `${object.rise}vh`,
+        '--flyby-angle': `${object.angle}rad`,
+        '--flyby-duration': `${object.duration}ms`,
+      }}
       href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer"
       aria-label="Открыть сюрприз на пролетающей комете">
       <span aria-hidden="true"/>
@@ -400,6 +532,33 @@ function useSpaceAudio() {
   return {enabled, toggle, signal};
 }
 
+const verbs = ['создавать', 'исследовать', 'творить', 'изобретать'];
+
+function RotatingMotto() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer;
+    function sync() {
+      clearInterval(timer);
+      if (!preference.matches) timer = setInterval(() => setIndex(i => (i + 1) % verbs.length), 3200);
+    }
+    sync();
+    preference.addEventListener('change', sync);
+    return () => { clearInterval(timer); preference.removeEventListener('change', sync); };
+  }, []);
+  return <p className="motto">
+    <span className="motto-code" aria-hidden="true">
+      {verbs.map((word, wordIndex) => <span className="motto-word" key={word} data-state={wordIndex === index ? 'current' : wordIndex === (index + verbs.length - 1) % verbs.length ? 'previous' : 'waiting'}>
+        {Array.from(word, (letter, letterIndex) =>
+          <span className="motto-letter" key={letterIndex} style={{'--letter-delay': letterIndex * 48 + 'ms'}}>{letter}</span>
+        )}
+      </span>)}
+    </span>
+    <span className="showcase-status">{verbs.join(', ')}.</span>
+  </p>;
+}
+
 function App() {
   const [selected, setSelected] = useState(null);
   const [galaxy, setGalaxy] = useState(null);
@@ -428,18 +587,13 @@ function App() {
     <main className="shell">
       {!galaxy ? <section className="galaxy-picker" key="picker" aria-labelledby="galaxy-title">
         <div className="poster-hero">
-          <img className="poster-horizon" src="./assets/black-hole.png" alt=""/>
+
           <p className="eyebrow">Портфолио разработчика</p>
           <h1 id="galaxy-title"><span>Ялаев</span> <span>Искандер</span></h1>
+          <RotatingMotto/>
           <a className="link-button order-link" href={orderLink}>Заказать проект <span aria-hidden="true">↗</span></a>
         </div>
-        <h2 className="atlas-title">Галактики</h2>
-        <div className="galaxy-grid">
-          {galaxies.map(item => <button className="galaxy-card" data-galaxy={item.id} key={item.id}
-            onClick={() => { setGalaxy(item); window.scrollTo(0,0); }}>
-            <GalaxyArt kind={item.id}/><strong>{item.name}</strong><span aria-hidden="true">↗</span>
-          </button>)}
-        </div>
+        <GalaxyShowcase onOpen={item => { setGalaxy(item); window.scrollTo(0,0); }}/>
         <section className="about" aria-labelledby="about-title">
           <h2 id="about-title">О себе</h2>
           <p>Я Искандер Ялаев, студент направления «Информационные системы и технологии». Разрабатываю веб-приложения на JavaScript и TypeScript, а сейчас работаю над системой бронирования на Java.</p>
@@ -477,6 +631,21 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
