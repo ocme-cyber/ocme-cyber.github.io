@@ -3,7 +3,19 @@ import {createRoot} from 'react-dom/client';
 const projects = [
   { name: 'shorty', description: 'Shorty превращает длинные URL в короткие ссылки, которыми удобно делиться. Приложение построено на Express и TypeScript, а для работы с данными использует PostgreSQL и Redis.', stack: ['TypeScript', 'Express', 'EJS', 'Prisma', 'PostgreSQL', 'Redis'], angle: 3.45, screenshots: [] },
   { name: 'roommy', description: 'Roommy позволяет публиковать и просматривать объявления о жилье. У объявления есть фотографии, а для публикации предусмотрен пользовательский аккаунт. Страницы формируются на сервере с помощью EJS.', stack: ['TypeScript', 'Express', 'EJS', 'Prisma', 'PostgreSQL'], angle: 5.55, screenshots: [] },
-  { name: 'reservation-system', description: 'Начальная версия системы бронирования на Java 21. В репозитории подготовлен каркас веб-приложения на Spring Boot и Spring MVC.', stack: ['Java 21', 'Spring Boot', 'Spring MVC', 'Maven'], angle: 2.49, screenshots: [] },
+  {
+    name: 'reservation-system',
+    description: 'Начальная версия сервиса бронирования переговорных и оборудования. В репозитории подготовлен веб-каркас на Java и Spring Boot.',
+    stack: ['Java 21', 'Spring Boot', 'Spring MVC', 'Maven'],
+    angle: 2.49,
+    screenshots: [],
+    status: 'Каркас в репозитории',
+    design: {
+      scope: 'Каталог ресурсов, поиск свободного времени, создание и отмена брони.',
+      architecture: 'REST API и PostgreSQL. При создании брони транзакция блокирует запись ресурса, проверяет пересечение интервалов и только затем сохраняет бронь.',
+      demo: 'Отправить два параллельных запроса на одну переговорную в одно время. Один создаёт бронь, второй получает HTTP 409.',
+    },
+  },
   { name: 'the-road-of-callback', description: 'Браузерная игра из восьми уровней. Для каждого уровня есть отдельная страница, а в игру можно войти через пользовательский аккаунт. Интерфейс использует шаблоны Handlebars, иллюстрации и звуковые эффекты.', stack: ['JavaScript', 'Express', 'Handlebars', 'PostgreSQL'], angle: .36, screenshots: [] }
 ];
 
@@ -19,9 +31,67 @@ const placeholders = (prefix) => Array.from({length:5}, (_, index) => ({
 projects.forEach((project,index) => {
   project.category = ['Сокращение ссылок', 'Объявления о жилье', 'Система бронирования', 'Браузерная игра'][index];
 });
+const javaConcepts = [
+  {
+    name: 'stockroom',
+    title: 'Складской учёт',
+    description: 'Сервис для небольшой торговой точки. Он показывает остатки по товарам, хранит историю поступлений и списаний и предупреждает о низком запасе.',
+    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'Flyway', 'Testcontainers'],
+    design: {
+      scope: 'Карточки товаров, поступление, списание, история движений и список товаров ниже заданного порога.',
+      architecture: 'Таблица остатков и журнал операций в PostgreSQL. Списание меняет остаток и добавляет запись в журнал в одной транзакции. Уникальный ключ операции защищает от повторной отправки.',
+      demo: 'Попробовать параллельно списать последнюю единицу товара и показать, что остаток не ушёл в минус.',
+    },
+  },
+  {
+    name: 'split-ledger',
+    title: 'Общие расходы',
+    description: 'Приложение для компании друзей, которая делит расходы после поездки. Участники добавляют чеки, а сервис показывает итоговые долги и предлагает переводы для их погашения.',
+    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'JUnit'],
+    design: {
+      scope: 'Группы, расходы в одной валюте, деление поровну или по указанным долям и расчёт баланса каждого участника.',
+      architecture: 'Хранить расход и доли отдельно, считать суммы в копейках. Остаток от округления распределять по стабильному правилу. Предложения по переводам вычислять из балансов.',
+      demo: 'Разделить 100 ₽ на троих и показать, что доли дают ровно 100 ₽, а сумма балансов группы равна нулю.',
+    },
+  },
+  {
+    name: 'task-relay',
+    title: 'Очередь задач',
+    description: 'Сервис выполняет долгие операции в фоне. Клиент передаёт задачу через API, получает её идентификатор и может проверить состояние или забрать результат.',
+    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'Testcontainers'],
+    design: {
+      scope: 'Один тип задачи, например формирование отчёта. Приём задач, статусы, журнал попыток и повтор после временной ошибки.',
+      architecture: 'Воркеры выбирают задачи из PostgreSQL через FOR UPDATE SKIP LOCKED. Задача получает срок владения и возвращается в очередь после его истечения. Воркер сохраняет результат, только пока владеет задачей. Уникальный идентификатор предотвращает дублирование.',
+      demo: 'Прервать воркер во время обработки и показать, как другой подхватывает задачу без дублирования результата.',
+    },
+  },
+  {
+    name: 'campus-planner',
+    title: 'Расписание занятий',
+    description: 'Планировщик для учебной группы и диспетчера. Группа видит расписание на неделю, а диспетчер получает предупреждение, если два занятия претендуют на одну аудиторию или преподавателя.',
+    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'JUnit'],
+    design: {
+      scope: 'Справочники групп, аудиторий и преподавателей, ручное создание занятий и просмотр недели с фильтрами.',
+      architecture: 'У занятия есть начало, конец и три связанных ресурса. Транзакция блокирует их в фиксированном порядке, проверяет пересечения и возвращает данные конфликтующего занятия.',
+      demo: 'Поставить два занятия в одной аудитории на пересекающееся время, увидеть конфликт и перенести второе на свободный интервал.',
+    },
+  },
+  {
+    name: 'data-check',
+    title: 'Проверка CSV',
+    description: 'Инструмент для команд, которые получают данные в таблицах. Он проверяет CSV перед импортом и выдаёт отчёт со строками, которые нужно исправить.',
+    stack: ['Java 21', 'Spring Boot', 'Apache Commons CSV', 'PostgreSQL', 'JUnit'],
+    design: {
+      scope: 'Один шаблон файла, проверка обязательных полей, дат и дубликатов. Отчёт с номерами строк и причинами отклонения.',
+      architecture: 'Читать CSV потоком и сохранять строки в промежуточную таблицу по идентификатору импорта. Проверять дубликаты запросом к базе. Хранить сводку и ошибки отдельно от принятых строк.',
+      demo: 'Загрузить файл с пропущенными полями и повторяющимися значениями, затем исправить его по отчёту и пройти проверку повторно.',
+    },
+  },
+].map((concept, index) => ({...concept, concept: true, angle: 1.7 + index * 2.4}));
+
 const galaxies = [
   {id:'js', name:'JavaScript', projects:projects.filter(project => project.name !== 'reservation-system')},
-  {id:'java', name:'Java', projects:[projects[2], ...placeholders('java')]},
+  {id:'java', name:'Java', projects:[projects[2], ...javaConcepts]},
   {id:'cyber', name:'Кибербезопасность', projects:placeholders('cyber')}
 ];
 const github = 'https://github.com/ocme-cyber';
@@ -29,16 +99,17 @@ const email = 'iskanderyalaev08@gmail.com';
 const orderLink = `mailto:${email}?subject=${encodeURIComponent('Заказать проект')}`;
 const number = (index) => String(index + 1).padStart(2, '0');
 
-function Starfield() {
+function Starfield({framed = false}) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
-    const stars = Array.from({length: 740}, () => [Math.random(), Math.random(), Math.random()]);
+    const stars = Array.from({length: framed ? 145 : 740}, () => [Math.random(), Math.random(), Math.random()]);
     function draw() {
       const dpr = Math.min(window.devicePixelRatio, 2);
       canvas.width = Math.round(canvas.clientWidth * dpr);
       canvas.height = Math.round(canvas.clientHeight * dpr);
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       for (const [x,y,light] of stars) {
         ctx.fillStyle = `rgba(255,255,255,${light ** 3 * .66 + .04})`;
         ctx.beginPath();
@@ -47,10 +118,12 @@ function Starfield() {
       }
     }
     draw();
-    window.addEventListener('resize', draw);
-    return () => window.removeEventListener('resize', draw);
-  }, []);
-  return <canvas id="stars" ref={ref} aria-hidden="true"/>;
+    const resize = new ResizeObserver(draw);
+    resize.observe(canvas);
+    return () => resize.disconnect();
+  }, [framed]);
+  return <canvas id={framed ? undefined : 'stars'} className={framed ? 'project-stars' : undefined}
+    ref={ref} aria-hidden="true"/>;
 }
 
 function Surface({index, kind, portrait = false}) {
@@ -250,7 +323,7 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
     {projects.map((project,index) => <button className="planet" type="button" key={project.name}
       ref={(node) => { markers.current[index] = node; }} data-orbit={index + 1} data-moon={project.name === 'roommy'}
       aria-label={`Планета ${number(index)} — ${project.name}`} onClick={() => onSelect(index)}>
-      <span className="planet-disc" aria-hidden="true"><Surface index={index} kind={kind}/></span><span className="planet-name" aria-hidden="true">{number(index)} / {project.name}</span>
+      <span className="planet-disc" data-ringed={index === 3} aria-hidden="true"><Surface index={index} kind={kind}/></span><span className="planet-name" aria-hidden="true">{number(index)} / {project.name}</span>
     </button>)}
     </div><button className="motion" type="button" aria-label={paused ? 'Запустить орбиты' : 'Остановить орбиты'}
       title={paused ? 'Запустить орбиты' : 'Остановить орбиты'} onClick={() => setPaused(!paused)}>
@@ -263,32 +336,59 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
 
 function ProjectDialog({index, project, galaxy, onClose}) {
   const ref = useRef(null);
+  const status = project.concept ? 'Концепция' : project.placeholder ? 'Скоро' : project.status;
 
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => { if (dialog.open) dialog.close(); };
   }, []);
-  return <dialog ref={ref} onClose={onClose} aria-labelledby="project-title" className="detail-dialog project-dialog" data-galaxy={galaxy.id}>
-    <form method="dialog"><button className="close" autoFocus aria-label="Закрыть">×</button></form>
-    <div className="dossier"><section className="dossier-copy"><p className="eyebrow">{galaxy.name} / {number(index)}</p><h3>О проекте</h3>
-    <h2 id="project-title">{project.name}</h2>
-    <p className="detail-copy">{project.description}</p>
-    {!project.placeholder && <a className="link-button" href={github + '/' + project.name} target="_blank" rel="noopener">Открыть на GitHub ↗</a>}
-    </section>
-    <div className="dossier-visual" aria-hidden="true"><div className="dossier-globe"><Surface index={index} kind={galaxy.id} portrait/></div></div>
-    <section className="dossier-data"><h3>Технологии проекта</h3>
-    {project.placeholder ? <p className="muted">Пока не указаны.</p> : <><ul className="stack" aria-label="Технологии">{project.stack.map(item => <li key={item}>{item}</li>)}</ul>
-    <h3>Скриншоты</h3>
-    <div className="gallery">{project.screenshots.length ? project.screenshots.map(({src,alt}) =>
-      <img key={src} src={src} alt={alt}/>) : <p className="muted">Скриншоты пока не добавлены.</p>}</div>
-    </>}</section></div>
+
+  return <dialog ref={ref} onClose={onClose} aria-labelledby="project-title"
+    className="detail-dialog project-dialog" data-galaxy={galaxy.id}>
+    <div className="project-bar">
+      <div className="project-meta">
+        <span className="project-galaxy">{galaxy.name}</span>
+        {status && <span className="project-status">{status}</span>}
+      </div>
+      <form method="dialog"><button className="close" autoFocus aria-label="Закрыть">×</button></form>
+    </div>
+    <div className="project-content">
+      <div className="project-hero">
+        <div className="project-heading">
+          <h2 id="project-title">{project.title || project.name}</h2>
+          <p>{project.description}</p>
+          {!project.placeholder && !project.concept &&
+            <a className="link-button project-link" href={github + '/' + project.name}
+              target="_blank" rel="noopener">Открыть на GitHub <span aria-hidden="true">↗</span></a>}
+        </div>
+        <div className="project-art" aria-hidden="true">
+          <Starfield framed/>
+          <div className="planet-portrait" data-ringed={index === 3}>
+            <div className="dossier-globe"><Surface index={index} kind={galaxy.id} portrait/></div>
+          </div>
+        </div>
+      </div>
+      {project.stack.length > 0 && <section className="project-stack" aria-labelledby="project-stack-title">
+        <h3 id="project-stack-title">{project.concept ? 'Предлагаемый стек' : 'Технологии проекта'}</h3>
+        <ul className="stack">{project.stack.map(item => <li key={item}>{item}</li>)}</ul>
+      </section>}
+      {project.design && <div className="project-plan">
+        <section><h3>Первая версия</h3><p>{project.design.scope}</p></section>
+        <section><h3>Архитектура</h3><p>{project.design.architecture}</p></section>
+        <section><h3>Демонстрация</h3><p>{project.design.demo}</p></section>
+      </div>}
+      {project.screenshots?.length > 0 && <section className="project-screenshots" aria-labelledby="project-screenshots-title">
+        <h3 id="project-screenshots-title">Скриншоты</h3>
+        <div className="gallery">{project.screenshots.map(({src,alt}) => <img key={src} src={src} alt={alt}/>)}</div>
+      </section>}
+    </div>
   </dialog>;
 }
 
 function SkillsDialog({galaxy, onClose}) {
   const ref = useRef(null);
-  const skills = [...new Set(galaxy.projects.flatMap(project => project.stack))];
+  const skills = [...new Set(galaxy.projects.filter(project => !project.concept).flatMap(project => project.stack))];
   useEffect(() => {
     ref.current.showModal();
   }, []);
@@ -425,77 +525,6 @@ function Flybys({kind}) {
   </div>;
 }
 
-function useSpaceAudio() {
-  const engine = useRef(null);
-  const [enabled, setEnabled] = useState(false);
-  function tone(context, output, frequency, start, duration, volume, type = 'sine') {
-    const oscillator = context.createOscillator();
-    const envelope = context.createGain();
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-    envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(volume, start + Math.min(1.2, duration * .18));
-    envelope.gain.linearRampToValueAtTime(0, start + duration);
-    oscillator.connect(envelope).connect(output);
-    oscillator.start(start);
-    oscillator.stop(start + duration);
-  }
-  useEffect(() => () => {
-    if (engine.current) {
-      clearInterval(engine.current.timer);
-      engine.current.context.close();
-    }
-  }, []);
-  async function toggle() {
-    if (engine.current) {
-      const {context, timer} = engine.current;
-      engine.current = null;
-      clearInterval(timer);
-      setEnabled(false);
-      await context.close();
-      return;
-    }
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    const context = new Audio();
-    const output = context.createGain();
-    output.gain.value = .36;
-    output.connect(context.destination);
-    const session = {context, output};
-    engine.current = session;
-    try {
-      await context.resume();
-    } catch {
-      if (engine.current === session) {
-        engine.current = null;
-        await context.close();
-      }
-      return;
-    }
-    if (engine.current !== session) return;
-    const chords = [[55,82.41,130.81],[58.27,87.31,146.83],[49,73.42,123.47],[65.41,98,146.83]];
-    let index = 0;
-    function chord() {
-      const start = context.currentTime + .08;
-      const notes = chords[index++ % chords.length];
-      notes.forEach((note,i) => tone(context, output, note, start + i*.28, 8.2, .069));
-      tone(context, output, notes[2]*3, start + 1.8, 4.2, .024);
-    }
-    chord();
-    session.timer = setInterval(chord, 7000);
-    setEnabled(true);
-  }
-  function signal() {
-    const audio = engine.current;
-    if (!enabled || !audio) return;
-    const {context,output} = audio;
-    const now = context.currentTime;
-    tone(context,output,587.33,now,.22,.11);
-    tone(context,output,440,now+.12,.35,.087);
-  }
-  return {enabled, toggle, signal};
-}
-
 const verbs = ['создавать', 'исследовать', 'творить', 'изобретать'];
 
 function RotatingMotto() {
@@ -527,11 +556,6 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [galaxy, setGalaxy] = useState(null);
   const [showSkills, setShowSkills] = useState(false);
-  const audio = useSpaceAudio();
-  function selectProject(index) {
-    if (galaxy.projects[index].placeholder) audio.signal();
-    setSelected(index);
-  }
   return <>
     <div className="space-depth" data-galaxy={galaxy?.id} aria-hidden="true">
       <div className="nebula nebula-blue"/><div className="nebula nebula-violet"/>
@@ -540,13 +564,7 @@ function App() {
     <Starfield/>
     <Flybys kind={galaxy?.id}/>
     <header className="shell"><a className="brand" href="#" onClick={(event) => { event.preventDefault(); setGalaxy(null); setSelected(null); window.scrollTo(0,0); }}>◉ <span>ocme-cyber</span></a>
-      <div className="header-links"><button type="button" className="sound-toggle" aria-label="Звук" aria-pressed={audio.enabled}
-        title={audio.enabled ? 'Выключить звук' : 'Включить звук'} onClick={audio.toggle}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 9h4l5-4v14l-5-4H3z"/>
-          {audio.enabled ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/> : <path d="m16 9 5 6m0-6-5 6"/>}
-        </svg>
-      </button><a href={github} target="_blank" rel="noopener">GitHub ↗</a></div>
+      <a href={github} target="_blank" rel="noopener">GitHub ↗</a>
     </header>
     <main className="shell">
       {!galaxy ? <section className="galaxy-picker" key="picker" aria-labelledby="galaxy-title">
@@ -559,7 +577,7 @@ function App() {
         <GalaxyGallery onOpen={item => { setGalaxy(item); window.scrollTo(0,0); }}/>
         <section className="about" aria-labelledby="about-title">
           <h2 id="about-title">О себе</h2>
-          <p>Я Искандер Ялаев, студент направления «Информационные системы и технологии». Разрабатываю веб-приложения на JavaScript и TypeScript, а сейчас работаю над системой бронирования на Java.</p>
+          <p>Учусь на направлении «Информационные системы и технологии». Пишу веб-приложения на JavaScript и TypeScript. Больше всего мне интересно, что происходит на сервере после запроса пользователя. Сейчас развиваю сервис бронирования на Java и разбираюсь, как обрабатывать одновременные заявки на один ресурс.</p>
         </section>
       </section> : <div className="galaxy-system" data-galaxy={galaxy.id} key={galaxy.id}>
         <button className="back" onClick={() => { setGalaxy(null); window.scrollTo(0,0); }}>← Все галактики</button>
@@ -567,16 +585,16 @@ function App() {
         <section className="intro" aria-labelledby="name">
           <p className="eyebrow">ПОРТФОЛИО РАЗРАБОТЧИКА</p>
           <h1 id="name">{galaxy.name}</h1>
-          <p className="lead">{galaxy.id === 'js' ? 'Здесь веб-сервисы соседствуют с браузерной игрой.' : galaxy.id === 'java' ? 'Здесь начинается работа над системой бронирования.' : 'Эта часть карты ещё открыта для будущих проектов.'}</p>
+          <p className="lead">{galaxy.id === 'js' ? 'Здесь веб-сервисы соседствуют с браузерной игрой.' : galaxy.id === 'java' ? 'Здесь собраны каркас системы бронирования и концепции будущих Java-проектов.' : 'Эта часть карты ещё открыта для будущих проектов.'}</p>
           <a className="link-button" href="#projects">Каталог проектов <span aria-hidden="true">↓</span></a>
         </section>
-        <OrbitMap kind={galaxy.id} projects={galaxy.projects} onSelect={selectProject} onSkills={() => setShowSkills(true)}/>
+        <OrbitMap kind={galaxy.id} projects={galaxy.projects} onSelect={setSelected} onSkills={() => setShowSkills(true)}/>
       </div>
       <section id="projects" aria-labelledby="projects-title">
         <div className="section-head"><h2 id="projects-title">Каталог проектов</h2></div>
         <ul className="catalog">{galaxy.projects.map((project,index) => <li key={project.name}>
-          <button type="button" onClick={() => selectProject(index)}><span className="ordinal">{number(index)}</span>
-            <strong>{project.name}</strong><span className="category">{project.category || 'Скоро'}</span><span aria-hidden="true">↗</span>
+          <button type="button" onClick={() => setSelected(index)}><span className="ordinal">{number(index)}</span>
+            <strong>{project.title || project.name}</strong><span className="category">{project.concept ? 'Концепция' : project.category || 'Скоро'}</span><span aria-hidden="true">↗</span>
           </button>
         </li>)}</ul>
       </section>
