@@ -288,9 +288,17 @@ function MapHint({children}) {
 }
 
 function OrbitMap({onSelect, onSkills, projects, kind}) {
-  const {flatten, tilt} = orbitShapes[kind];
+  const [compact, setCompact] = useState(() => matchMedia('(max-width: 620px)').matches);
+  useEffect(() => {
+    const view = matchMedia('(max-width: 620px)');
+    const update = event => setCompact(event.matches);
+    view.addEventListener('change', update);
+    return () => view.removeEventListener('change', update);
+  }, []);
+  const {tilt} = orbitShapes[kind];
+  const flatten = compact ? .84 : orbitShapes[kind].flatten;
   const radians = tilt * Math.PI / 180;
-  const radiusAt = (index) => .137 + index * (.305 / Math.max(1, projects.length - 1));
+  const radiusAt = (index) => (compact ? .19 : .137) + index * ((compact ? .245 : .305) / Math.max(1, projects.length - 1));
   const plane = useRef(null);
   const markers = useRef([]);
   const elapsed = useRef(0);
@@ -315,7 +323,10 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
       }
       last = now;
       for (const [index, project] of projects.entries()) {
-        const angle = project.angle + elapsed.current * Math.PI * 2 / (27000 + index * 14900);
+        // Keep targets apart on touch screens, including the instant the map opens.
+        const angle = compact
+          ? -.8 + index * 2.4 + elapsed.current * Math.PI * 2 / 80000
+          : project.angle + elapsed.current * Math.PI * 2 / (27000 + index * 14900);
         const radius = radiusAt(index);
         const x = width * radius * Math.cos(angle);
         const y = width * radius * flatten * Math.sin(angle);
@@ -329,7 +340,7 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
       cancelAnimationFrame(frame);
       resize.disconnect();
     };
-  }, [paused, kind]);
+  }, [paused, kind, compact]);
   return <section className="orbit-panel" aria-label="Карта орбит">
     <MapHint>Нажмите на планету, чтобы открыть {kind === 'cyber' ? 'карточку' : 'проект'}. В центре — навыки.</MapHint>
     <div className="map" data-paused={paused}>
@@ -349,7 +360,7 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
       onBlur={() => { focused.current = false; }}
       aria-haspopup="dialog" aria-label={`Планета ${number(index)} — ${project.title || project.name}`}
       onClick={() => { hovering.current = false; onSelect(index); }}>
-      <span className="planet-disc" data-ringed={index === 3} aria-hidden="true"><Surface index={index} kind={kind}/></span><span className="planet-name" aria-hidden="true">{number(index)} / {project.name}</span>
+      <span className="planet-disc" data-ringed={index === 3} aria-hidden="true"><Surface index={index} kind={kind}/></span><span className="planet-name" aria-hidden="true">{number(index)}{!compact && ' / ' + project.name}</span>
     </button>)}
     </div><button className="motion" type="button" aria-label={paused ? 'Запустить орбиты' : 'Остановить орбиты'}
       title={paused ? 'Запустить орбиты' : 'Остановить орбиты'} onClick={() => setPaused(!paused)}>

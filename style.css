@@ -529,3 +529,11 @@ dialog{width:min(580px,calc(100% - 32px));max-height:calc(100% - 32px);backgroun
   .map-hint{font-size:.84rem;align-items:flex-start}
   .orbit-panel .map-hint{justify-content:flex-start}
 }
+
+@media(max-width:620px){
+  .galaxy-system .orbital-plane .planet{width:44px;height:44px;touch-action:manipulation}
+  .galaxy-system .orbital-plane .planet-name{top:calc(50% + 12px);font:600 .69rem/1.15 ui-monospace,monospace;padding:2px 4px;letter-spacing:.025em;border-radius:5px;background:#090c14eb}
+  .galaxy-system .orbital-plane .planet-disc{width:calc(var(--disc) * .61)}
+  .galaxy-system .orbital-plane .planet:focus-visible{outline:1px solid #fff;outline-offset:1px}
+  .galaxy-system .orbital-plane .planet:focus-visible .planet-name{outline:0}
+}
