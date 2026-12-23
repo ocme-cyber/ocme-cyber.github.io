@@ -506,3 +506,26 @@ dialog{width:min(580px,calc(100% - 32px));max-height:calc(100% - 32px);backgroun
 [data-ringed="true"]::before{z-index:0;opacity:.57}
 [data-ringed="true"]::after{z-index:2;clip-path:inset(50% 0 0);opacity:.78}
 @media(max-width:650px){.planet-portrait{width:116px}}
+
+/* Navigation cues stay outside the moving orbital plane. */
+.galaxy-heading,.map-hint{display:flex;align-items:center}
+.galaxy-heading{gap:.6rem 1.45rem;flex-wrap:wrap;margin:0 0 .75rem}
+.galaxy-heading .atlas-title,.map-hint{margin:0}
+.map-hint{gap:.55rem;color:#c8cbd4;font-size:clamp(.84rem,1.05vw,.96rem);line-height:1.45;letter-spacing:.005em}
+.map-hint svg{flex:none;color:#edf1ff}
+.orbit-panel{min-width:0;position:relative}
+.orbit-panel .map-hint{justify-content:center;margin-top:.7rem}
+[data-galaxy="java"] .map-hint svg{color:#ffcf75}
+[data-galaxy="cyber"] .map-hint svg{color:#9fcfff}
+.planet .planet-name{pointer-events:auto;cursor:pointer}
+.planet::before{content:"";position:absolute;inset:50% auto auto 50%;translate:-50% -50%;min-width:32px;min-height:32px;width:100%;height:100%;border-radius:50%}
+.planet:hover .planet-name,.planet:focus-visible .planet-name{color:white;border-color:currentColor}
+.project-meta a:hover,.project-meta a:focus-visible{text-decoration:underline}
+@media(max-width:860px){
+  .orbit-panel .map-hint{margin-top:1.25rem}
+}
+@media(max-width:620px){
+  .galaxy-heading{display:grid;gap:.45rem}
+  .map-hint{font-size:.84rem;align-items:flex-start}
+  .orbit-panel .map-hint{justify-content:flex-start}
+}

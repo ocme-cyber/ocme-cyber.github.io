@@ -1,21 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-const projects = [
+const jsProjects = [
   { name: 'shorty', description: 'Shorty превращает длинные URL в короткие ссылки, которыми удобно делиться. Приложение построено на Express и TypeScript, а для работы с данными использует PostgreSQL и Redis.', stack: ['TypeScript', 'Express', 'EJS', 'Prisma', 'PostgreSQL', 'Redis'], angle: 3.45, screenshots: [] },
   { name: 'roommy', description: 'Roommy позволяет публиковать и просматривать объявления о жилье. У объявления есть фотографии, а для публикации предусмотрен пользовательский аккаунт. Страницы формируются на сервере с помощью EJS.', stack: ['TypeScript', 'Express', 'EJS', 'Prisma', 'PostgreSQL'], angle: 5.55, screenshots: [] },
-  {
-    name: 'reservation-system',
-    description: 'Начальная версия сервиса бронирования переговорных и оборудования. В репозитории подготовлен веб-каркас на Java и Spring Boot.',
-    stack: ['Java 21', 'Spring Boot', 'Spring MVC', 'Maven'],
-    angle: 2.49,
-    screenshots: [],
-    status: 'Каркас в репозитории',
-    design: {
-      scope: 'Каталог ресурсов, поиск свободного времени, создание и отмена брони.',
-      architecture: 'REST API и PostgreSQL. При создании брони транзакция блокирует запись ресурса, проверяет пересечение интервалов и только затем сохраняет бронь.',
-      demo: 'Отправить два параллельных запроса на одну переговорную в одно время. Один создаёт бронь, второй получает HTTP 409.',
-    },
-  },
   { name: 'the-road-of-callback', description: 'Браузерная игра из восьми уровней. Для каждого уровня есть отдельная страница, а в игру можно войти через пользовательский аккаунт. Интерфейс использует шаблоны Handlebars, иллюстрации и звуковые эффекты.', stack: ['JavaScript', 'Express', 'Handlebars', 'PostgreSQL'], angle: .36, screenshots: [] }
 ];
 
@@ -28,32 +15,54 @@ const placeholders = (prefix) => Array.from({length:5}, (_, index) => ({
   screenshots: [],
   placeholder: true
 }));
-projects.forEach((project,index) => {
-  project.category = ['Сокращение ссылок', 'Объявления о жилье', 'Система бронирования', 'Браузерная игра'][index];
+jsProjects.forEach((project,index) => {
+  project.category = ['Сокращение ссылок', 'Объявления о жилье', 'Браузерная игра'][index];
 });
-const javaConcepts = [
+const javaStack = ['Java 21', 'Spring Boot', 'Spring MVC', 'JDBC', 'PostgreSQL', 'JUnit', 'Maven', 'Docker Compose', 'GitHub Actions'];
+const javaServices = [
+  {
+    name: 'reservation-system',
+    title: 'Бронирование',
+    category: 'Переговорные и оборудование',
+    description: 'Выберите переговорную или оборудование, найдите свободное время и создайте бронь. Если двое одновременно выбирают один интервал, сервис подтверждает только одну заявку.',
+    stack: javaStack,
+    angle: 2.49,
+    pull: 1,
+    revision: '652d32d8a323083780cbbde64dbf2064c360446d',
+    design: {
+      scope: 'Каталог ресурсов, поиск свободных интервалов и отмена брони. Встречи с 10 до 11 и с 11 до 12 можно поставить подряд.',
+      architecture: 'Транзакция блокирует строку ресурса в PostgreSQL, проверяет пересечения и сохраняет бронь. Другие ресурсы остаются доступны.',
+      demo: 'Два запроса приходят на одно время. Первый получает HTTP 201, второй — HTTP 409. В базе остаётся одна бронь.',
+    },
+  },
   {
     name: 'stockroom',
     title: 'Складской учёт',
-    description: 'Сервис для небольшой торговой точки. Он показывает остатки по товарам, хранит историю поступлений и списаний и предупреждает о низком запасе.',
-    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'Flyway', 'Testcontainers'],
+    category: 'Остатки и движение товаров',
+    description: 'Stockroom ведёт журнал поступлений и списаний. По каждому товару видны текущий остаток и история операций. Фильтр показывает, что пора заказать.',
+    stack: javaStack,
+    angle: 1.7,
     design: {
-      scope: 'Карточки товаров, поступление, списание, история движений и список товаров ниже заданного порога.',
-      architecture: 'Таблица остатков и журнал операций в PostgreSQL. Списание меняет остаток и добавляет запись в журнал в одной транзакции. Уникальный ключ операции защищает от повторной отправки.',
-      demo: 'Попробовать параллельно списать последнюю единицу товара и показать, что остаток не ушёл в минус.',
+      scope: 'Карточки товаров с артикулами, порог запаса и журнал с остатком после каждой операции.',
+      architecture: 'Изменение остатка и запись в журнал выполняются в одной транзакции. Повторный запрос с тем же ключом и данными возвращает результат первой операции.',
+      demo: 'Два заказа претендуют на последнюю единицу. Одно списание проходит, второе получает HTTP 409. Остаток равен нулю.',
     },
   },
   {
     name: 'split-ledger',
     title: 'Общие расходы',
-    description: 'Приложение для компании друзей, которая делит расходы после поездки. Участники добавляют чеки, а сервис показывает итоговые долги и предлагает переводы для их погашения.',
-    stack: ['Java 21', 'Spring Boot', 'PostgreSQL', 'JUnit'],
+    category: 'Чеки и взаиморасчёты',
+    description: 'Split Ledger помогает друзьям рассчитаться после поездки. Участники вносят чеки, а сервис показывает баланс каждого и предлагает, кто кому сколько переводит.',
+    stack: javaStack,
+    angle: 4.1,
     design: {
-      scope: 'Группы, расходы в одной валюте, деление поровну или по указанным долям и расчёт баланса каждого участника.',
-      architecture: 'Хранить расход и доли отдельно, считать суммы в копейках. Остаток от округления распределять по стабильному правилу. Предложения по переводам вычислять из балансов.',
-      demo: 'Разделить 100 ₽ на троих и показать, что доли дают ровно 100 ₽, а сумма балансов группы равна нулю.',
+      scope: 'Для группы выбирают рубли, евро или доллары. В интерфейсе чек делится поровну, а через API можно задать точные доли.',
+      architecture: 'Суммы хранятся в копейках или центах. Сервис распределяет остаток по порядку участников и рассчитывает переводы из итоговых балансов.',
+      demo: 'Чек на 100 ₽ делится на 33,34 ₽, 33,33 ₽ и 33,33 ₽. Тест проверяет, что предложенные переводы обнуляют балансы для 1 000 разных сумм.',
     },
   },
+];
+const javaConcepts = [
   {
     name: 'task-relay',
     title: 'Очередь задач',
@@ -87,11 +96,11 @@ const javaConcepts = [
       demo: 'Загрузить файл с пропущенными полями и повторяющимися значениями, затем исправить его по отчёту и пройти проверку повторно.',
     },
   },
-].map((concept, index) => ({...concept, concept: true, angle: 1.7 + index * 2.4}));
+].map((concept, index) => ({...concept, concept: true, angle: 1.7 + (index + 2) * 2.4}));
 
 const galaxies = [
-  {id:'js', name:'JavaScript', projects:projects.filter(project => project.name !== 'reservation-system')},
-  {id:'java', name:'Java', projects:[projects[2], ...javaConcepts]},
+  {id:'js', name:'JavaScript', projects:jsProjects},
+  {id:'java', name:'Java', projects:[...javaServices, ...javaConcepts]},
   {id:'cyber', name:'Кибербезопасность', projects:placeholders('cyber')}
 ];
 const github = 'https://github.com/ocme-cyber';
@@ -269,6 +278,15 @@ function CentralObject({kind}) {
     <span className="stellar-core">{kind === 'java' && <SolarSurface/>}</span>
   </span>;
 }
+function MapHint({children}) {
+  return <p className="map-hint">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 8l5 13 2.2-5.4L21 13 8 8Z M8 2v2 M2 8h2 M3.5 3.5 5 5 M12 5l1.5-1.5 M5 12l-1.5 1.5"/>
+    </svg>
+    <span>{children}</span>
+  </p>;
+}
+
 function OrbitMap({onSelect, onSkills, projects, kind}) {
   const {flatten, tilt} = orbitShapes[kind];
   const radians = tilt * Math.PI / 180;
@@ -276,6 +294,8 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
   const plane = useRef(null);
   const markers = useRef([]);
   const elapsed = useRef(0);
+  const hovering = useRef(false);
+  const focused = useRef(false);
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -290,7 +310,7 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
     const resize = new ResizeObserver(([entry]) => { width = entry.contentRect.width; if (paused) draw(performance.now()); });
     resize.observe(plane.current);
     function draw(now) {
-      if (!paused && last !== undefined) {
+      if (!paused && !hovering.current && !focused.current && last !== undefined) {
         elapsed.current += Math.min(now - last, 50);
       }
       last = now;
@@ -310,8 +330,9 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
       resize.disconnect();
     };
   }, [paused, kind]);
-  return <section className="map" data-paused={paused} aria-label="Карта орбит">
-    <div className="map-meta"><span>КАРТА ГАЛАКТИКИ</span></div>
+  return <section className="orbit-panel" aria-label="Карта орбит">
+    <MapHint>Нажмите на планету, чтобы открыть {kind === 'cyber' ? 'карточку' : 'проект'}. В центре — навыки.</MapHint>
+    <div className="map" data-paused={paused}>
     <div className="orbital-plane" ref={plane} data-dense={projects.length > 4}><svg className="orbits" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
       <path d="M500 40V960M40 500H960" className="guides"/>
       <g transform={`translate(500 500) rotate(${tilt})`}>
@@ -322,7 +343,12 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
       title="Открыть навыки" onClick={onSkills}><CentralObject kind={kind}/></button>
     {projects.map((project,index) => <button className="planet" type="button" key={project.name}
       ref={(node) => { markers.current[index] = node; }} data-orbit={index + 1} data-moon={project.name === 'roommy'}
-      aria-label={`Планета ${number(index)} — ${project.name}`} onClick={() => onSelect(index)}>
+      onPointerEnter={event => { if (event.pointerType === 'mouse') hovering.current = true; }}
+      onPointerLeave={() => { hovering.current = false; }}
+      onFocus={event => { focused.current = event.currentTarget.matches(':focus-visible'); }}
+      onBlur={() => { focused.current = false; }}
+      aria-haspopup="dialog" aria-label={`Планета ${number(index)} — ${project.title || project.name}`}
+      onClick={() => { hovering.current = false; onSelect(index); }}>
       <span className="planet-disc" data-ringed={index === 3} aria-hidden="true"><Surface index={index} kind={kind}/></span><span className="planet-name" aria-hidden="true">{number(index)} / {project.name}</span>
     </button>)}
     </div><button className="motion" type="button" aria-label={paused ? 'Запустить орбиты' : 'Остановить орбиты'}
@@ -331,12 +357,15 @@ function OrbitMap({onSelect, onSkills, projects, kind}) {
         {paused ? <path d="M8 4.5v15l12-7.5z"/> : <><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></>}
       </svg>
     </button>
+    </div>
   </section>;
 }
 
 function ProjectDialog({index, project, galaxy, onClose}) {
   const ref = useRef(null);
-  const status = project.concept ? 'Концепция' : project.placeholder ? 'Скоро' : project.status;
+  const status = project.concept ? 'Концепция' : project.placeholder ? 'Скоро' : project.pull ? 'PR #' + project.pull : galaxy.id === 'java' ? 'На GitHub' : null;
+  const repo = github + '/' + project.name;
+  const codeUrl = project.revision ? repo + '/tree/' + project.revision : repo;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -349,7 +378,9 @@ function ProjectDialog({index, project, galaxy, onClose}) {
     <div className="project-bar">
       <div className="project-meta">
         <span className="project-galaxy">{galaxy.name}</span>
-        {status && <span className="project-status">{status}</span>}
+        {project.pull
+          ? <a className="project-status" href={repo + '/pull/' + project.pull} target="_blank" rel="noopener">{status} ↗</a>
+          : status && <span className="project-status">{status}</span>}
       </div>
       <form method="dialog"><button className="close" autoFocus aria-label="Закрыть">×</button></form>
     </div>
@@ -359,7 +390,7 @@ function ProjectDialog({index, project, galaxy, onClose}) {
           <h2 id="project-title">{project.title || project.name}</h2>
           <p>{project.description}</p>
           {!project.placeholder && !project.concept &&
-            <a className="link-button project-link" href={github + '/' + project.name}
+            <a className="link-button project-link" href={codeUrl}
               target="_blank" rel="noopener">Открыть на GitHub <span aria-hidden="true">↗</span></a>}
         </div>
         <div className="project-art" aria-hidden="true">
@@ -374,9 +405,9 @@ function ProjectDialog({index, project, galaxy, onClose}) {
         <ul className="stack">{project.stack.map(item => <li key={item}>{item}</li>)}</ul>
       </section>}
       {project.design && <div className="project-plan">
-        <section><h3>Первая версия</h3><p>{project.design.scope}</p></section>
+        <section><h3>{project.concept ? 'Первая версия' : 'Возможности'}</h3><p>{project.design.scope}</p></section>
         <section><h3>Архитектура</h3><p>{project.design.architecture}</p></section>
-        <section><h3>Демонстрация</h3><p>{project.design.demo}</p></section>
+        <section><h3>{project.concept ? 'Демонстрация' : 'Проверка'}</h3><p>{project.design.demo}</p></section>
       </div>}
       {project.screenshots?.length > 0 && <section className="project-screenshots" aria-labelledby="project-screenshots-title">
         <h3 id="project-screenshots-title">Скриншоты</h3>
@@ -474,7 +505,10 @@ function GalaxyArt({kind}) {
 
 function GalaxyGallery({onOpen}) {
   return <section className="galaxy-gallery" aria-labelledby="galaxies-title">
-    <h2 id="galaxies-title" className="atlas-title">Галактики</h2>
+    <div className="galaxy-heading">
+      <h2 id="galaxies-title" className="atlas-title">Галактики</h2>
+      <MapHint>Выберите галактику, затем нажмите на планету.</MapHint>
+    </div>
     <div className="galaxy-grid">
       {galaxies.map(item => <button type="button" key={item.id} className="galaxy-card"
         data-galaxy={item.id} onClick={() => onOpen(item)}>
@@ -577,7 +611,7 @@ function App() {
         <GalaxyGallery onOpen={item => { setGalaxy(item); window.scrollTo(0,0); }}/>
         <section className="about" aria-labelledby="about-title">
           <h2 id="about-title">О себе</h2>
-          <p>Учусь на направлении «Информационные системы и технологии». Пишу веб-приложения на JavaScript и TypeScript. Больше всего мне интересно, что происходит на сервере после запроса пользователя. Сейчас развиваю сервис бронирования на Java и разбираюсь, как обрабатывать одновременные заявки на один ресурс.</p>
+          <p>Учусь на направлении «Информационные системы и технологии». Разрабатываю серверную часть приложений на Java и TypeScript. На Spring Boot сделал три сервиса для бронирования, складского учёта и разделения расходов. В тестах проверяю, что произойдёт, если два человека одновременно забронируют одну переговорную или закажут последний товар.</p>
         </section>
       </section> : <div className="galaxy-system" data-galaxy={galaxy.id} key={galaxy.id}>
         <button className="back" onClick={() => { setGalaxy(null); window.scrollTo(0,0); }}>← Все галактики</button>
@@ -585,7 +619,7 @@ function App() {
         <section className="intro" aria-labelledby="name">
           <p className="eyebrow">ПОРТФОЛИО РАЗРАБОТЧИКА</p>
           <h1 id="name">{galaxy.name}</h1>
-          <p className="lead">{galaxy.id === 'js' ? 'Здесь веб-сервисы соседствуют с браузерной игрой.' : galaxy.id === 'java' ? 'Здесь собраны каркас системы бронирования и концепции будущих Java-проектов.' : 'Эта часть карты ещё открыта для будущих проектов.'}</p>
+          <p className="lead">{galaxy.id === 'js' ? 'Здесь веб-сервисы соседствуют с браузерной игрой.' : galaxy.id === 'java' ? 'Бронирование, складской учёт и общие расходы. Все три сервиса работают на Spring Boot и PostgreSQL.' : 'Эта часть карты ещё открыта для будущих проектов.'}</p>
           <a className="link-button" href="#projects">Каталог проектов <span aria-hidden="true">↓</span></a>
         </section>
         <OrbitMap kind={galaxy.id} projects={galaxy.projects} onSelect={setSelected} onSkills={() => setShowSkills(true)}/>
